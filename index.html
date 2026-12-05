@@ -54,13 +54,13 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const W=140,H=60,UG=44,GX=30,RH=140;
 const uid=()=>'p'+Math.random().toString(36).slice(2,9);
-const mk=o=>Object.assign({id:uid(),name:'',birth:'',gender:'',memo:'',parents:[],spouses:[],divorced:[]},o);
+const mk=o=>Object.assign({id:uid(),name:'',birth:'',death:'',gender:'',memo:'',parents:[],spouses:[],divorced:[]},o);
 const PS={line:'var(--line)',bd:'var(--bd)',m:'var(--m)',f:'var(--f)',o:'var(--o)',acc:'var(--acc)',tx:'var(--tx)',sub:'var(--sub)'};
 const PX={line:'#8a8478',bd:'#9c968a',m:'#dbeafe',f:'#fde2e8',o:'#e8ecdf',acc:'#c2410c',tx:'#222',sub:'#6b6b6b'};
 let people=[],sel=null,cur=null,view={x:0,y:0,k:1},delArm=false;
 try{const s=localStorage.getItem('kakeizu');if(s){const a=JSON.parse(s);if(Array.isArray(a)&&a.length)people=a.map(clean)}}catch(e){}
 if(!people.length)people=[mk({name:'自分'})];
-function clean(p){return mk({id:String(p.id||uid()),name:String(p.name||''),birth:String(p.birth||''),gender:['m','f','o'].includes(p.gender)?p.gender:'',memo:String(p.memo||''),parents:Array.isArray(p.parents)?p.parents.map(String):[],spouses:Array.isArray(p.spouses)?p.spouses.map(String):[],divorced:Array.isArray(p.divorced)?p.divorced.map(String):[]})}
+function clean(p){return mk({id:String(p.id||uid()),name:String(p.name||''),birth:String(p.birth||''),death:String(p.death||''),gender:['m','f','o'].includes(p.gender)?p.gender:'',memo:String(p.memo||''),parents:Array.isArray(p.parents)?p.parents.map(String):[],spouses:Array.isArray(p.spouses)?p.spouses.map(String):[],divorced:Array.isArray(p.divorced)?p.divorced.map(String):[]})}
 const get=id=>people.find(p=>p.id===id);
 const trunc=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
 
@@ -104,7 +104,7 @@ function draw(L,P,selId){
  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
  for(const p of people){const o=pos[p.id],on=p.id===selId,f=p.gender==='m'?P.m:p.gender==='f'?P.f:P.o;
   x0=Math.min(x0,o.x);y0=Math.min(y0,o.y);x1=Math.max(x1,o.x+W);y1=Math.max(y1,o.y+H);
-  const sub=[p.birth?p.birth.replace(/-/g,'/'):'',{m:'♂',f:'♀'}[p.gender]||''].filter(Boolean).join('  ');
+  const fd=v=>v.replace(/-/g,'/'),sub=p.death?(p.birth?fd(p.birth)+'–'+fd(p.death):'†'+fd(p.death)):[p.birth?fd(p.birth):'',{m:'♂',f:'♀'}[p.gender]||''].filter(Boolean).join('  ');
   s+=`<g data-id="${esc(p.id)}" style="cursor:pointer"><rect x="${o.x}" y="${o.y}" width="${W}" height="${H}" rx="10" style="fill:${f};stroke:${on?P.acc:P.bd};stroke-width:${on?3:1.4}"/><text x="${o.x+W/2}" y="${o.y+26}" text-anchor="middle" style="font-size:15px;font-weight:600;fill:${P.tx}">${esc(trunc(p.name||'名前未設定',9))}</text><text x="${o.x+W/2}" y="${o.y+46}" text-anchor="middle" style="font-size:11px;fill:${P.sub}">${esc(sub)}</text></g>`}
  return{body:s,bb:{x:x0,y:y0,w:x1-x0,h:y1-y0}}}
 
@@ -142,11 +142,13 @@ function panel(){const p=get(sel),el=$('#pn');
  el.innerHTML=`<h2 id="h">${esc(p.name||'名前未設定')}</h2>
 <label>名前<input id="f-n" value="${esc(p.name)}"></label>
 <label>生年月日<input id="f-b" type="date" value="${esc(p.birth)}"></label>
+<label>没日<input id="f-d" type="date" value="${esc(p.death)}"></label>
 <label>性別<select id="f-g">${gs.map(([v,t])=>`<option value="${v}"${p.gender===v?' selected':''}>${t}</option>`).join('')}</select></label>
 <label>メモ<textarea id="f-m" rows="4">${esc(p.memo)}</textarea></label>
 ${sps?`<label>配偶者</label>${sps}`:''}<div class="btns"><button data-a="spouse">＋配偶者</button><button data-a="child">＋子供</button><button data-a="sib">＋兄弟姉妹</button><button data-a="parent">＋親</button><button class="del" data-a="del">${delArm?'もう一度押すと削除':'この人を削除'}</button></div>`;
  $('#f-n').oninput=e=>{p.name=e.target.value;$('#h').textContent=p.name||'名前未設定';commit(false)};
  $('#f-b').oninput=e=>{p.birth=e.target.value;commit(false)};
+ $('#f-d').oninput=e=>{p.death=e.target.value;commit(false)};
  $('#f-g').onchange=e=>{p.gender=e.target.value;commit(false)};
  $('#f-m').oninput=e=>{p.memo=e.target.value;commit(false)}}
 $('#pn').addEventListener('click',e=>{const a=e.target.dataset&&e.target.dataset.a,p=get(sel);if(!a||!p)return;

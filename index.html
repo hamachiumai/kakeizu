@@ -85,15 +85,46 @@ function layout(){
  const cands=u=>{const r=[];u.m.forEach((i,idx)=>{const q=mp.get(i).parents.find(x=>mp.has(x));if(q&&uo[q]!==u&&!r.some(c=>c.q===uo[q]))r.push({q:uo[q],idx})});return r};
  for(const u of us){const cs=cands(u);if(!cs.length)continue;const pr=cs.find(c=>hasP(c.q))||cs[0];u.par=pr.q;u.bi=pr.idx;u.cs=cs.filter(c=>c!==pr)}
  for(const u of us){let c=u.par,n=0;while(c&&n<=us.length){if(c===u){u.par=null;u.cs=[];break}c=c.par;n++}}
- for(const u of us)if(u.par){u.par.kids.push(u);for(const c of u.cs||[]){if(c.q.par||c.q.adj||c.q===u.par||hasP(c.q))continue;c.q.adj=1;(c.idx>u.bi?u.par.adjR:u.par.adjL).push(c.q);u.side=c.idx>u.bi?'R':'L'}}
+ for(const u of us)if(u.par)u.par.kids.push(u);
+ const top=u=>{let n=0;while(u.par&&n++<us.length)u=u.par;return u},topA=u=>{let n=0;while(u.adjOf&&n++<us.length)u=u.adjOf;return u};
+ const mark=(u,d)=>{let n=0;const t=top(u);while(u!==t&&n++<us.length){u.side=u.side&&u.side!==d?'N':d;u=u.par}};
+ for(const u of us)if(u.par)for(const c of u.cs||[]){const R1=top(u.par),R2=top(c.q),d=c.idx>u.bi?'R':'L';
+  if(R1===R2||R2.adj||topA(R1)===R2)continue;R2.adj=1;R2.adjOf=R1;(d==='R'?R1.adjR:R1.adjL).push(R2);
+  u.side=u.side&&u.side!==d?'N':d;mark(u.par,d);mark(c.q,d==='R'?'L':'R')}
  const OW=u=>u.m.length*W+(u.m.length-1)*UG,ord={L:0,R:2};
- const itemsOf=l=>{const r=[];[...l].sort((a,b)=>(ord[a.side]??1)-(ord[b.side]??1)).forEach(k=>r.push(...k.adjL,k,...k.adjR));return r};
+ const ex=k=>[...k.adjL.flatMap(ex),k,...k.adjR.flatMap(ex)];
+ const itemsOf=l=>{const r=[];[...l].sort((a,b)=>(ord[a.side]??1)-(ord[b.side]??1)).forEach(k=>r.push(...ex(k)));return r};
  const meas=u=>{u.items=itemsOf(u.kids);let t=0;u.items.forEach((k,j)=>{t+=meas(k)+(j?GX:0)});u.kw=t;return u.sw=Math.max(OW(u),t)};
  const pos={};
  const place=(u,left)=>{const ow=OW(u);let x=left+(u.sw-u.kw)/2;const cs=[];u.items.forEach(k=>{place(k,x);x+=k.sw+GX;if(k.par===u)cs.push(k.cx)});
   let c=cs.length?(Math.min(...cs)+Math.max(...cs))/2:left+u.sw/2;c=Math.max(left+ow/2,Math.min(left+u.sw-ow/2,c));u.cx=c;
   u.m.forEach((id,j)=>pos[id]={x:c-ow/2+j*(W+UG),y:g[id]*RH})};
  let x=0;itemsOf(us.filter(u=>!u.par&&!u.adj)).forEach(u=>{meas(u);place(u,x);x+=u.sw+GX*2});
+ us.forEach(u=>{u.up=[];u.dn=[]});
+ const OWf=u=>u.m.length*W+(u.m.length-1)*UG,off=(u,i)=>(i-(u.m.length-1)/2)*(W+UG);
+ const E=[];
+ for(const c of people){const cu=uo[c.id],ps=c.parents.filter(i=>mp.has(i));
+  [...new Set(ps.map(i=>uo[i]))].filter(pu=>pu!==cu).forEach(pu=>{const e={p:pu,c:cu,cid:c.id,pid:ps.filter(i=>uo[i]===pu)};E.push(e);pu.dn.push(e);cu.up.push(e)})}
+ const aOff=e=>e.pid.reduce((t,id)=>t+off(e.p,e.p.m.indexOf(id)),0)/e.pid.length;
+ const cross=()=>{const es=E.map(e=>({a:e.p.cx+aOff(e),b:e.c.cx+off(e.c,e.c.m.indexOf(e.cid)),r:g[e.p.m[0]]+'>'+g[e.c.m[0]]}));let n=0;
+  for(let i=0;i<es.length;i++)for(let j=i+1;j<es.length;j++)if(es[i].r===es[j].r&&(es[i].a-es[j].a)*(es[i].b-es[j].b)<0)n++;return n};
+ const snap=()=>us.map(u=>[u.cx,[...u.m]]);
+ const c0=cross(),s0=snap();
+ const layer={};us.forEach(u=>{(layer[g[u.m[0]]]=layer[g[u.m[0]]]||[]).push(u)});
+ const gens=Object.keys(layer).map(Number).sort((a,b)=>a-b);
+ const want=u=>{const v=[];u.up.forEach(e=>v.push(e.p.cx+aOff(e)-off(u,u.m.indexOf(e.cid))));u.dn.forEach(e=>v.push(e.c.cx+off(e.c,e.c.m.indexOf(e.cid))-aOff(e)));return v.length?v.reduce((a,b)=>a+b)/v.length:u.cx};
+ const fixOrder=u=>{const v=[0,0],n=[0,0];u.up.forEach(e=>{const k=u.m.indexOf(e.cid);v[k]+=e.p.cx+aOff(e);n[k]++});
+  const a=n[0]?v[0]/n[0]:null,b=n[1]?v[1]/n[1]:null;let sw=false;
+  if(a!=null&&b!=null)sw=a>b;else if(a!=null)sw=a>u.cx;else if(b!=null)sw=b<u.cx;
+  if(sw)u.m.reverse()};
+ const pav=t=>{const b=[];t.forEach(v=>{b.push({s:v,n:1});while(b.length>1&&b[b.length-2].s/b[b.length-2].n>b[b.length-1].s/b[b.length-1].n){const q=b.pop(),p=b.pop();b.push({s:p.s+q.s,n:p.n+q.n})}});const r=[];b.forEach(k=>{for(let i=0;i<k.n;i++)r.push(k.s/k.n)});return r};
+ const sweep=L=>{const arr=layer[L];arr.forEach(u=>{if(u.m.length===2)fixOrder(u)});
+  const d=new Map(arr.map(u=>[u,want(u)]));arr.sort((a,b)=>d.get(a)-d.get(b)||a.cx-b.cx);
+  const S=[0];arr.forEach((u,i)=>{if(i)S[i]=S[i-1]+(OWf(arr[i-1])+OWf(u))/2+GX});
+  const e=pav(arr.map((u,i)=>d.get(u)-S[i]));arr.forEach((u,i)=>{u.cx=e[i]+S[i]})};
+ for(let it=0;it<10;it++){gens.forEach(sweep);[...gens].reverse().forEach(sweep)}
+ if(cross()>=c0){us.forEach((u,i)=>{u.cx=s0[i][0];u.m=s0[i][1]})}
+ us.forEach(u=>{const ow=OWf(u);u.m.forEach((id,j)=>pos[id]={x:u.cx-ow/2+j*(W+UG),y:g[id]*RH})});
  return{pos,mp}}
 
 function draw(L,P,selId){

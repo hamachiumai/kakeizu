@@ -80,15 +80,20 @@ function layout(){
   const start=comp.reduce((a,b)=>deg(b)<deg(a)?b:a);
   const order=[],vis=new Set();
   const dfs=i=>{vis.add(i);order.push(i);mp.get(i).spouses.forEach(s=>{if(mp.has(s)&&!vis.has(s))dfs(s)})};dfs(start);
-  const u={m:order,kids:[],par:null};us.push(u);order.forEach(i=>uo[i]=u)}
- for(const u of us)for(const i of u.m){const q=mp.get(i).parents.find(x=>mp.has(x));if(q&&uo[q]!==u){u.par=uo[q];break}}
- for(const u of us){let c=u.par,n=0;while(c&&n<=us.length){if(c===u){u.par=null;break}c=c.par;n++}}
- for(const u of us)if(u.par)u.par.kids.push(u);
- const OW=u=>u.m.length*W+(u.m.length-1)*UG;
- const meas=u=>{let kw=0;u.kids.forEach((k,j)=>{kw+=meas(k)+(j?GX:0)});u.kw=kw;return u.sw=Math.max(OW(u),kw)};
+  const u={m:order,kids:[],par:null,adjL:[],adjR:[]};us.push(u);order.forEach(i=>uo[i]=u)}
+ const hasP=u=>u.m.some(i=>mp.get(i).parents.some(x=>mp.has(x)));
+ const cands=u=>{const r=[];u.m.forEach((i,idx)=>{const q=mp.get(i).parents.find(x=>mp.has(x));if(q&&uo[q]!==u&&!r.some(c=>c.q===uo[q]))r.push({q:uo[q],idx})});return r};
+ for(const u of us){const cs=cands(u);if(!cs.length)continue;const pr=cs.find(c=>hasP(c.q))||cs[0];u.par=pr.q;u.bi=pr.idx;u.cs=cs.filter(c=>c!==pr)}
+ for(const u of us){let c=u.par,n=0;while(c&&n<=us.length){if(c===u){u.par=null;u.cs=[];break}c=c.par;n++}}
+ for(const u of us)if(u.par){u.par.kids.push(u);for(const c of u.cs||[]){if(c.q.par||c.q.adj||c.q===u.par||hasP(c.q))continue;c.q.adj=1;(c.idx>u.bi?u.par.adjR:u.par.adjL).push(c.q);u.side=c.idx>u.bi?'R':'L'}}
+ const OW=u=>u.m.length*W+(u.m.length-1)*UG,ord={L:0,R:2};
+ const itemsOf=l=>{const r=[];[...l].sort((a,b)=>(ord[a.side]??1)-(ord[b.side]??1)).forEach(k=>r.push(...k.adjL,k,...k.adjR));return r};
+ const meas=u=>{u.items=itemsOf(u.kids);let t=0;u.items.forEach((k,j)=>{t+=meas(k)+(j?GX:0)});u.kw=t;return u.sw=Math.max(OW(u),t)};
  const pos={};
- const place=(u,left)=>{const c=left+u.sw/2,ow=OW(u);u.m.forEach((id,j)=>pos[id]={x:c-ow/2+j*(W+UG),y:g[id]*RH});let x=c-u.kw/2;u.kids.forEach(k=>{place(k,x);x+=k.sw+GX})};
- let x=0;us.filter(u=>!u.par).forEach(u=>{meas(u);place(u,x);x+=u.sw+GX*2});
+ const place=(u,left)=>{const ow=OW(u);let x=left+(u.sw-u.kw)/2;const cs=[];u.items.forEach(k=>{place(k,x);x+=k.sw+GX;if(k.par===u)cs.push(k.cx)});
+  let c=cs.length?(Math.min(...cs)+Math.max(...cs))/2:left+u.sw/2;c=Math.max(left+ow/2,Math.min(left+u.sw-ow/2,c));u.cx=c;
+  u.m.forEach((id,j)=>pos[id]={x:c-ow/2+j*(W+UG),y:g[id]*RH})};
+ let x=0;itemsOf(us.filter(u=>!u.par&&!u.adj)).forEach(u=>{meas(u);place(u,x);x+=u.sw+GX*2});
  return{pos,mp}}
 
 function draw(L,P,selId){

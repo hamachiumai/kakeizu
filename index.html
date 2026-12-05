@@ -55,6 +55,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const W=140,H=60,UG=44,GX=30,RH=140;
 const uid=()=>'p'+Math.random().toString(36).slice(2,9);
 const mk=o=>Object.assign({id:uid(),name:'',birth:'',death:'',gender:'',memo:'',parents:[],spouses:[],divorced:[]},o);
+const GC=['#d97706','#0d9488','#7c3aed','#db2777','#2563eb','#65a30d'];
 const PS={line:'var(--line)',bd:'var(--bd)',m:'var(--m)',f:'var(--f)',o:'var(--o)',acc:'var(--acc)',tx:'var(--tx)',sub:'var(--sub)'};
 const PX={line:'#8a8478',bd:'#9c968a',m:'#dbeafe',f:'#fde2e8',o:'#e8ecdf',acc:'#c2410c',tx:'#222',sub:'#6b6b6b'};
 let people=[],sel=null,cur=null,view={x:0,y:0,k:1},delArm=false;
@@ -92,11 +93,12 @@ function layout(){
 
 function draw(L,P,selId){
  const{pos,mp}=L;let s='';
+ const gm=new Map();
  for(const c of people){const ps=c.parents.filter(i=>pos[i]);if(!ps.length)continue;const cp=pos[c.id],a=pos[ps[0]],b=ps[1]&&pos[ps[1]];let ox,oy;
   if(b&&a.y===b.y&&mp.get(ps[0]).spouses.includes(ps[1])){const l=a.x<b.x?a:b,r=l===a?b:a;ox=(l.x+W+r.x)/2;oy=a.y+H/2}
   else{ox=ps.reduce((t,i)=>t+pos[i].x+W/2,0)/ps.length;oy=Math.max(...ps.map(i=>pos[i].y))+H}
-  const busY=Math.max(...ps.map(i=>pos[i].y))+H+(RH-H)/2;
-  s+=`<path d="M${ox} ${oy}V${busY}H${cp.x+W/2}V${cp.y}" style="fill:none;stroke:${P.line};stroke-width:1.6"/>`}
+  const key=[...ps].sort().join();if(!gm.has(key))gm.set(key,gm.size);const gi=gm.get(key),col=GC[gi%GC.length],busY=Math.max(...ps.map(i=>pos[i].y))+H+18+(gi%4)*14;
+  s+=`<path d="M${ox} ${oy}V${busY}H${cp.x+W/2}V${cp.y}" style="fill:none;stroke:${col};stroke-width:2"/>`}
  const seen=new Set();
  for(const p of people)for(const q of p.spouses){const k=[p.id,q].sort().join();if(seen.has(k)||!pos[q])continue;seen.add(k);const a=pos[p.id],b=pos[q],l=a.x<b.x?a:b,r=l===a?b:a,y=l.y+H/2;
   if(p.divorced.includes(q)||mp.get(q).divorced.includes(p.id)){const mx=(l.x+W+r.x)/2;s+=`<line x1="${l.x+W}" x2="${r.x}" y1="${y}" y2="${y}" style="stroke:${P.line};stroke-width:1.6;stroke-dasharray:5 4"/><path d="M${mx-7} ${y+8}l6 -16M${mx+1} ${y+8}l6 -16" style="stroke:${P.line};stroke-width:1.8;fill:none"/>`}
